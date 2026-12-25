@@ -1,24 +1,28 @@
-# Local secrets
+# Local environment & secrets
 .env
 .env.*
 !.env.example
 
-# Python and uv
+# Python & uv
 .venv/
-*.egg-info/
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
+build/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 .coverage
 htmlcov/
 
-# Local runtime state and evidence
-.bio-neb-local/
-.bio-neb-test/
+# Local runtime state & stray genomic artifacts
+.traceome/
 *.log
+/*.tbi
+/*.vcf.gz
 
-# Editors and operating systems
+# Editors & OS
 .idea/
 .vscode/
 .DS_Store

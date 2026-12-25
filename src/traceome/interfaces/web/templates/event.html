@@ -1,0 +1,41 @@
+<section class="event-focus" aria-label="Selected event">
+  <div class="toolbar">
+    <span class="kicker">{{ focus.phase | title }} · Event #{{ focus.seq }} · {{ levels[focus.level] }}</span>
+    <a class="btn" {{ follow(go(stage)) }} aria-label="Close event">{{ icon('clear',14) }}</a>
+  </div>
+  {% if focused_review and focused_review.receipt and focused_review.receipt.decision_event_id == focus.event_id %}
+    {% set decision = focused_review.receipt.decision %}
+    <h2>{{ gate_names[focused_review.kind] | capitalize }} · {{ decision.action | title }}</h2>
+    {% if decision.reason %}<blockquote>{{ decision.reason }}</blockquote>{% endif %}
+    <p class="muted">{{ icon('person',14) }} {{ decision.decided_by }} · {{ event_link(focused_review.request_event_id, 'Review request') }}</p>
+    {% if trace %}
+      {% for review in trace.reviews if review.request_event_id == focused_review.request_event_id %}
+        {% for change in review.changes[:8] %}
+        <a class="change-link" {{ follow(go('investigation', anchor=trace.anchor_id,item=change.claim_id)) }}><span class="badge">Removed</span> {{ change.label }} {{ icon('arrow',15) }}</a>
+        {% endfor %}
+        {% if review.changes | length > 8 %}<a {{ follow(go('investigation',anchor=trace.anchor_id,tab='changes')) }}>All selection changes</a>{% endif %}
+      {% endfor %}
+    {% endif %}
+  {% elif focused_review %}
+    <h2>{{ gate_names[focused_review.kind] | capitalize }} · Review requested</h2>
+    <p>{{ focused_review.reason }}</p>
+    {% for note in focused_review.agent_notes %}<aside><b>Agent note · {{ note.role | replace('_',' ') }}</b><p>{{ note.text }}</p>{{ source_values(note.references) }}</aside>{% endfor %}
+    {% if focused_review.receipt %}{{ event_link(focused_review.receipt.decision_event_id, 'Decision') }}{% endif %}
+  {% else %}
+    <h2>{{ focus.title }}</h2>
+    {% if focus.superseded_by_event_id %}<p>Replaced by {{ event_link(focus.superseded_by_event_id) }}</p>{% endif %}
+    {% if focus.supersedes_event_id %}<p>Replaces {{ event_link(focus.supersedes_event_id) }}</p>{% endif %}
+    {% if focus.stale_reason %}<p>{{ focus.stale_reason }}</p>{% endif %}
+  {% endif %}
+  <details class="record">
+    <summary>Record details</summary>
+    <dl><dt>Type</dt><dd>{{ focus.event_type }}</dd><dt>Recorded</dt><dd>{{ focus.occurred_at }}</dd>
+      <dt>Event ID</dt><dd><code>{{ focus.event_id }}</code></dd>
+      {% for line in focus.details %}<dt>Detail</dt><dd>{{ line }}</dd>{% endfor %}
+      {% if decision is defined %}{% for key,value in decision.amendments.items() %}
+        <dt>{{ key | replace('_',' ') }}</dt><dd>{{ value }}</dd>
+      {% endfor %}{% endif %}
+    </dl>
+  </details>
+  <a class="read-at" href="{{ nav.url(at=focus.seq) }}">{{ icon('replay',15) }} View the run as it was at #{{ focus.seq }}</a>
+</section>

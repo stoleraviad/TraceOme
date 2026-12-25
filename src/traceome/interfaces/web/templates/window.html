@@ -1,0 +1,23 @@
+{% macro search_box(title, placeholder) %}
+  <div class="toolbar">
+    <h2 id="list-title">{{ title }} <span>{{ window.matched }} {{ 'item' if window.matched == 1 else 'items' }}</span></h2>
+    <form method="post" action="{{ nav.base }}" autocomplete="off" role="search" hx-push-url="true">
+      {% for k,v in window_nav.selection.fields(drop={'find':1, 'start':1}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <label class="search">{{ icon('find',16) }}<input type="search" id="item-search" name="find" value="{{ sel.find }}" aria-label="{{ placeholder }}" maxlength="256" placeholder="{{ placeholder }}"></label>
+      <button class="btn submit" type="submit">Search</button>
+    </form>
+  </div>
+  {% if sel.find %}<a class="chip" {{ follow(window_nav.here(find=none,start=none)) }}>{{ sel.find }} {{ icon('clear',13) }}</a>{% endif %}
+  {% if not window.rows %}
+    <div class="empty">{{ 'No items match this search.' if sel.find else 'No items in this selection.' }}</div>
+  {% endif %}
+{% endmacro %}
+{% macro pager() %}
+  {% if window.rows %}
+  <nav class="pager" aria-label="Selection pages">
+    <span>{{ window.start+1 }}–{{ window.start + window.rows | length }} of {{ window.matched }}</span>
+    {% if window.previous is not none %}<a class="btn" rel="prev" {{ follow(window_nav.here(start=window.previous), '#list-title') }}>{{ icon('back',15) }} Previous</a>{% endif %}
+    {% if window.following is not none %}<a class="btn" rel="next" {{ follow(window_nav.here(start=window.following), '#list-title') }}>Next {{ icon('arrow',15) }}</a>{% endif %}
+  </nav>
+  {% endif %}
+{% endmacro %}

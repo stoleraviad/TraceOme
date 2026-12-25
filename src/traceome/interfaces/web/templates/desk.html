@@ -1,0 +1,129 @@
+{% from 'links.html' import follow %}
+{% from 'icons.html' import icon %}
+{% from 'sources.html' import source_values %}
+{% from 'run_views.html' import run_views %}
+{% macro event_link(event_id, caption='') -%}
+  {% set ev = stages.events.get(event_id) %}
+  {% if ev %}<a class="source" {{ follow(go(event=event_id)) }}>{{ caption ~ ' · ' if caption }}#{{ ev.seq }}</a>
+  {% else %}<span class="muted">No event in this view</span>{% endif %}
+{%- endmacro %}
+{% macro step_badge(s, number) -%}
+  <span class="jnum {{ s.node.status }}" aria-label="{{ s.node.status | replace('_',' ') }}">
+    {% if s.node.status == "completed" %}{{ icon('good',15) }}{% elif s.node.status == "paused" %}{{ icon('pause',13) }}{% elif s.node.status == "stopped" %}{{ icon('clear',14) }}{% else %}{{ number }}{% endif %}
+  </span>
+{%- endmacro %}
+{% macro nav_attributes(name, section) -%}
+  {% if section.available %}{{ follow(go(name)) }}{% else %}aria-disabled="true"{% endif %}
+  {% if name == stage %} aria-current="page"{% endif %}
+{%- endmacro %}
+<div id="desk" data-stage="{{ stage }}" data-through="{{ view.through }}" data-current="{{ stages.current }}"
+     hx-boost="true" hx-target="#desk" hx-swap="outerHTML show:window:top" hx-sync="#desk:replace">
+  {% if watch %}
+  {% set poll = here() %}
+  <div id="watch" hidden {% if poll.private %}hx-post="{{ poll }}" hx-vals='{{ poll.private | tojson }}'{% else %}hx-get="{{ poll }}"{% endif %} hx-trigger="every 2s" hx-sync="#desk:abort" hx-swap="outerHTML show:none"
+       hx-headers='{{ {"X-Journey-Version":snapshot.tag} | tojson }}' hx-push-url="false"></div>
+  {% elif playing %}
+  <div id="replay-tick" hidden hx-get="{{ nav.url(at=view.through+1,play=1) }}" hx-trigger="load delay:850ms" hx-sync="#desk:abort" hx-swap="outerHTML show:none" hx-replace-url="true"></div>
+  {% endif %}
+  <header class="desk-header">
+    <div class="brand-group">
+      <a class="brand" href="/" hx-boost="false"><span>{{ icon('logo',25) }}</span>TraceOme</a>
+      <a class="runs-link" href="/" hx-boost="false">Runs {{ icon('expand',14) }}</a>
+    </div>
+    <nav class="stage-tabs" aria-label="Run stages">
+      {% for name,s in stages.sections.items() %}
+      <a {{ nav_attributes(name,s) }}>{{ step_badge(s,loop.index) }}{{ name | title }}</a>
+      {% endfor %}
+    </nav>
+    <div class="tools-right">
+      <a class="journey-skip btn" href="#journey" hx-boost="false">{{ icon('journey',16) }} Journey</a>
+      {% if replay %}<a class="btn" href="{{ nav.base }}">Exit replay</a>
+      {% else %}<a class="btn" href="{{ nav.url(at=1,play=1) }}">{{ icon('play',15) }} Replay<span class="desktop"> run</span></a>{% endif %}
+      {% if not replay and not watch and (stage != "reporting" or view.stop) %}
+        <a class="btn explore-link" href="{{ nav.base }}/explore" hx-boost="false">{{ icon('ask',16) }} Explore</a>
+      {% endif %}
+    </div>
+  </header>
+  <div class="layout">
+    <main id="stage-content" tabindex="-1">
+      {% if replay %}{% include 'replay.html' %}{% endif %}
+      {% if watch %}
+      <div class="callout warning" id="changed" role="status" hidden>
+        <div>
+          <strong>This review has changed. Updates paused at event #{{ view.through }}.</strong>
+          <a {{ follow(here(at=view.through)) }}>Replay this selection</a>
+        </div>
+        <a class="action" href="{{ nav.base }}">Open current run {{ icon('arrow',15) }}</a>
+      </div>
+      {% endif %}
+      {% if not replay and (view.pending or view.state == 'ready' and not snapshot.active) %}
+      <div class="callout pending">
+        <div>
+          <strong>{{ gate_names[view.pending.kind] | capitalize ~ ' needs your review' if view.pending else 'Ready to resume' }}</strong>
+          {% if view.pending and stage != view.pending.stage %}<a {{ follow(go(view.pending.stage)) }}>View {{ view.pending.stage }} {{ icon('arrow',14) }}</a>{% endif %}
+        </div>
+        <a class="action" hx-boost="false" href="{{ controls }}">{{ 'Review and decide' if view.pending else 'Run controls' }} {{ icon('arrow',15) }}</a>
+      </div>
+      {% endif %}
+      {% if view.stop %}
+      <div class="callout stopped"><div>
+        <strong>Run stopped · {{ stages.current | title }}</strong>
+        {% for review in view.reviews if review.receipt and review.receipt.decision.action=='abort' %}
+          {% set decision = review.receipt.decision %}
+          <p>{{ decision.decided_by }} stopped the run at {{ gate_names[review.kind] }}. {{ event_link(review.receipt.decision_event_id,'Decision') }}</p>
+          {% if decision.reason %}<blockquote>{{ decision.reason }}</blockquote>{% endif %}
+          <details class="record"><summary>Record details</summary><p>{{ view.stop.detail }}</p></details>
+        {% else %}
+          <p>{{ view.stop.detail }}</p>
+        {% endfor %}
+      </div>
+        {% if not replay %}<a class="btn" href="{{ controls }}" hx-boost="false">Closing report</a>{% endif %}
+      </div>
+      {% endif %}
+      {% if not replay and view.state=='completed' and stage=='reporting' %}
+        {{ run_views(run, false, false) }}
+      {% endif %}
+      <section class="introduction">
+        <div class="context">
+          {% if view.mode %}<span class="mode">{{ 'Demo' if view.mode=='demo' else 'Live run' }}</span>{% endif %}
+          <details class="metadata" id="metadata">
+            <summary>{{ req.sample_id }} {{ icon('expand',14) }}</summary>
+            <dl>
+              <dt>Run ID</dt><dd>{{ run }}</dd><dt>Requested by</dt><dd>{{ req.requested_by }}</dd>
+              <dt>Started</dt><dd>{{ req.requested_at }}</dd>
+              {% if view.bucket %}<dt>Bucket</dt><dd>{{ view.bucket }}</dd>{% endif %}
+              {% if plan %}<dt>Reference</dt><dd>{{ plan.reference_genome }}</dd>{% endif %}
+              {% if not replay %}<dt>Controls</dt><dd><a href="{{ controls }}" hx-boost="false">Run details and actions</a></dd>{% endif %}
+            </dl>
+          </details>
+          {% if plan %}<span>{{ plan.run_assembly.assembly_name or plan.reference_genome }}</span>{% endif %}
+          <span class="state {{ 'draft' if view.pending or view.stop }}">
+            {%- if view.stop %}Stopped{% elif view.state=='completed' %}Run complete{% elif view.pending %}Waiting · {{ gate_names[view.pending.kind] }}{% else %}{{ stages.current | title }} · {{ 'Recorded' if replay else 'Working' if snapshot.active else 'Ready' }}{% endif -%}
+          </span>
+          {% if not replay and watch and (sel.stage or sel.event) %}<a class="follow" href="{{ nav.base }}">Follow run {{ icon('arrow',14) }}</a>{% endif %}
+          {% if entries %}{{ event_link(entries[-1].event_id, 'Published' if stage=='reporting' and view.state=='completed' else stage | title) }}{% endif %}
+        </div>
+        <h1{% if req.research_question|length > 240 %} class="full-question"{% endif %}>{{ req.research_question }}</h1>
+        {% if view.through > 1 %}<a class="source" href="{{ nav.url(at=1) }}">Original request {{ icon('arrow',15) }}</a>{% endif %}
+        {% include "scope.html" %}
+      </section>
+      {% if focus %}{% include "event.html" %}{% endif %}
+      {% if view.pending and view.pending.stage==stage and not focused_review %}
+      <details class="block" id="review-reason">
+        <summary>{{ gate_names[view.pending.kind] | capitalize }} · Why review is needed</summary>
+        <p>{{ view.pending.reason }}</p>
+        {% for note in view.pending.agent_notes %}<aside><b>Agent note · {{ note.role | replace('_',' ') }}</b><p>{{ note.text }}</p>{{ source_values(note.references) }}</aside>{% endfor %}
+      </details>
+      {% endif %}
+      {% include stage ~ '.html' %}
+      {% include 'record.html' %}
+      {% if not replay %}
+      <div class="end-links">
+        <a href="{{ controls }}" hx-boost="false">{{ 'Full report and follow-up' if view.state=='completed' else 'Run controls' }} {{ icon('arrow',15) }}</a>
+        <a href="/controls?workspace=true" hx-boost="false">{{ icon('plus',15) }} New run</a>
+      </div>
+      {% endif %}
+    </main>
+    {% include "journey.html" %}
+  </div>
+</div>

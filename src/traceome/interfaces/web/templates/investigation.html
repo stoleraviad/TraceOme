@@ -1,0 +1,172 @@
+{% from "window.html" import search_box, pager with context %}
+{% if trace %}
+  {% if trace.revisions and not sel.item %}
+    <details class="block" id="investigation-findings">
+      <summary>Investigation findings by revision</summary>
+      {% for revision in trace.revisions %}
+        <h3>Revision {{ loop.index }} · {{ event_link(revision.table.source_event_id, 'Observation table') }}</h3>
+        {% for finding in revision.findings %}
+          <details class="record"><summary>{{ finding.display }}</summary>
+            <p><code>{{ finding.path }}</code> · {{ finding.target_ids | join(', ') }}</p>
+          </details>
+        {% endfor %}
+      {% endfor %}
+    </details>
+    <details class="block">
+      <summary>Investigator notes by revision</summary>
+      {% for revision in trace.revisions %}
+        {% set note = revision.agent_summary %}
+        {% if note %}
+          <aside><b>Revision {{ loop.index }}</b> {{ event_link(revision.table.source_event_id, 'Observation table') }}
+            <p>{{ note.text }}</p>{{ source_values(note.references) }}
+          </aside>
+        {% endif %}
+      {% endfor %}
+    </details>
+  {% endif %}
+  {% if not sel.item and revised %}
+    <nav class="tabs selection-tabs" aria-label="Investigation selections">
+      {% for name,title in [('changes','What changed'),('approved','Approved'),('current','Current'),('renumbered','Renumbered')] %}
+        {% if counts[name] or name in ('current','approved') or tab==name %}
+          <a {{ follow(go('investigation',anchor=trace.anchor_id,tab=name)) }} {% if tab==name %}aria-current="page"{% endif %}>{{ title }}{% if name!='changes' %} {{ counts[name] }}{% endif %}</a>
+        {% endif %}
+      {% endfor %}
+    </nav>
+  {% endif %}
+  {% if tab=='changes' and not sel.item and (not focused_review or moved) %}
+  <div class="panel-grid comparison">
+    {% if not focused_review %}
+    <section class="panel emphasis">
+      <div class="kicker">Selection decisions</div>
+      {% if removed or excluded %}
+        {% for review in trace.reviews if review.changes and review.receipt %}
+          {% set choice=review.receipt.decision %}
+          <h2>{{ review.changes | length }} removed during investigation</h2>
+          {% if choice.reason %}<blockquote>{{ choice.reason }}</blockquote>{% endif %}
+          <p class="muted">{{ choice.decided_by }} · {{ event_link(review.receipt.decision_event_id,'Decision') }}</p>
+        {% endfor %}
+        {% if excluded %}
+          <h2>{{ excluded }} excluded from the report</h2>
+          <p>These items remain in the investigation.</p>
+          <a {{ follow(go('reporting')) }}>See publication decisions {{ icon('arrow',15) }}</a>
+        {% endif %}
+      {% else %}
+        <h2>Selection history</h2><p>Compare the first and latest recorded selections.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+    {% if moved %}
+      <section class="panel">
+        <div class="kicker">Same claim · New row · 1 of {{ counts.renumbered }} renumbered</div>
+        <h2>{{ moved.item.card.stated.label }}</h2>
+        <div class="pair">
+          <div>First observation<strong>Row {{ row_number(moved.first.target_id) }}</strong></div>
+          {{ icon('arrow',18) }}
+          <div>Current<strong>Row {{ row_number(moved.item.current_target_id) }}</strong></div>
+        </div>
+        <a {{ follow(go('investigation',anchor=trace.anchor_id,item=moved.item.card.claim_id)) }}>Trace this item {{ icon('arrow',14) }}</a>
+      </section>
+    {% endif %}
+  </div>
+  {% endif %}
+  <section class="results">
+    {% if sel.item %}
+      <div class="toolbar">
+        <h2>Item history</h2>
+        <a {{ follow(go('investigation',anchor=trace.anchor_id)) }}>All items {{ icon('arrow',15) }}</a>
+      </div>
+    {% else %}
+      {{ search_box({'changes':'Selection changes','approved':'Approved at Gate 1','current':'Current selection','renumbered':'Rows with a new number'}[tab],'Find a target or outcome') }}
+    {% endif %}
+    {% if window.rows %}
+      <div class="list investigation">
+        <div class="columns heading">
+          <span>Target</span><span>Selection</span><span>Observation</span><span>Identity check</span>
+        </div>
+        {% for entry in window.rows %}
+          {% set item=entry.item %}
+          {% set row=entry.first if tab=='approved' and not sel.item else entry.latest %}
+          {% set card=item.card %}
+          <details class="finding" id="claim-{{ card.claim_id }}" {% if sel.item or (window.matched==1 and (sel.find or tab!='changes')) %}open{% endif %}>
+            <summary class="columns">
+              <span class="target">{{ card.stated.label }}</span>
+              <span class="{{ 'badge' if item.excluded_from_report or not item.current_target_id }}">{{ entry.title }}</span>
+              <span class="outcome {{ row.key if row else '' }}">{{ label(row.status) if row and row.status else 'No observation' }}</span>
+              <span class="identity secondary">{{ label(row.verdict if row else card.verdict) }}</span>
+              <span class="chevron">{{ icon('expand') }}</span>
+            </summary>
+            <div class="detail">
+              <div>
+                <div class="kicker">Statement and identity</div>
+                <h3>{{ card.stated.label }}</h3>
+                <p>{{ label(card.stated.source) }} · {{ event_link(card.claim_at.event_id,'Claim') }}</p>
+                <p>{{ label(card.verdict) }}{% if card.stated.stated_assembly %} · {{ card.stated.stated_assembly }}{% endif %}</p>
+                {% if entry.removed_by %}<p>{{ event_link(entry.removed_by,'Removal decision') }}</p>{% endif %}
+                {% if item.excluded_from_report %}<p>Retained in the investigation and excluded from this report.</p>{% endif %}
+                {% for q in entry.questions %}
+                  <aside>
+                    <strong>Question from {{ q.asked.asked_by }}</strong> {{ event_link(q.asked.decision_event_id,'Decision') }}
+                    <p>{{ q.asked.text }}</p>
+                    {% if q.reply %}<b>Astra’s reply</b> {{ event_link(q.reply.run_event_id,'Attempt') }}<p>{{ q.reply.text }}</p>{{ source_values(q.reply.references) }}
+                    {% elif q.reply_status == 'unconfirmed' %}<p>Reply not yet confirmed</p>
+                    {% else %}<p>No recorded reply</p>{% endif %}
+                  </aside>
+                {% endfor %}
+                {% for check in item.checks %}
+                <p class="check">{{ label(check.method) }} · {{ label(check.answer.outcome) }} {{ event_link(check.at.event_id) }}
+                  {% if check.answer.note %}<br>{{ check.answer.note }}{% endif %}
+                </p>
+                {% endfor %}
+              </div>
+              <div>
+                <div class="kicker">Recorded observations</div>
+                {% if not item.current_target_id and item.appearances %}<p>Removed · Last table shown</p>{% endif %}
+                {% for version in item.appearances %}
+                  {% set obs=version.observation %}
+                  <div class="version">
+                    <strong>Row {{ row_number(obs.target_id) }} · {{ label(obs.status) if obs.status else 'No observation' }}</strong>
+                    {{ event_link(version.draft_event_id if version.draft_event_id is defined else version.request_event_id) }}
+                    <p>{{ label(obs.verdict) }}</p>
+                    <p>{{ metrics(obs) }}</p>
+                    {% for detail in record_details(obs) %}<p>{{ detail }}</p>{% endfor %}
+                    {% if obs.key in unobserved %}<p>This observation cannot establish presence or absence.</p>{% endif %}
+                    {% if version.flag is defined and version.flag %}<aside>Agent flag · {{ version.flag.text }}{{ source_values(version.flag.references) }}</aside>{% endif %}
+                  </div>
+                {% else %}<p>No sample observation recorded.</p>{% endfor %}
+              </div>
+              <div class="tools">
+                {% if not sel.item %}<a class="action" {{ follow(go('investigation',anchor=trace.anchor_id,item=card.claim_id)) }}>Item history {{ icon('arrow',15) }}</a>{% endif %}
+                {% if view.report and item.current_target_id and not item.excluded_from_report %}
+                <a {{ follow(go('reporting',claim_id=card.claim_id,anchor_id=trace.anchor_id,basis_digest=view.report.basis_digest)) }}>View in report {{ icon('arrow',15) }}</a>
+                {% endif %}
+                {% if not replay %}
+                <a hx-boost="false" href="/controls?run={{ run }}&amp;anchor={{ trace.anchor_id }}&amp;claim={{ card.claim_id }}">Full evidence {{ icon('open',15) }}</a>
+                {% endif %}
+              </div>
+              <details class="record">
+                <summary>Record details</summary>
+                <dl><dt>Claim ID</dt><dd><code>{{ card.claim_id }}</code></dd><dt>Review or report</dt><dd>{{ trace.anchor_id }}</dd>
+                  <dt>Checked input</dt><dd>{{ event_link(trace.execution.outputs.source_event_id, 'Verified outputs') }}</dd>
+                </dl>
+              </details>
+            </div>
+          </details>
+        {% endfor %}
+      </div>{{ pager() }}
+    {% endif %}
+  </section>
+{% else %}
+  <section class="empty">
+    {% if view.retained==0 and view.removed==0 %}<h2>No individual targets</h2><p>The investigation recorded an empty selection.</p>
+    {% else %}
+      <h2>{{ 'Investigation ended' if view.stop else 'Investigation recorded' if view.retained is not none else 'Investigation in progress' }}</h2>
+      <p>Item history is available at an investigation review, a publication review or a published report.</p>
+      {% for review in reviews | reverse if review.kind=='gate2' %}
+        {% if loop.first %}<a class="action" href="{{ nav.url(at=stages.events[review.request_event_id].seq) }}">Replay last investigation review {{ icon('arrow',14) }}</a>{% endif %}
+      {% endfor %}
+    {% endif %}
+  </section>
+  <div class="timeline">
+    {% for item in entries if item.level in ['key','step'] %}<a {{ follow(go(event=item.event_id)) }}><span>#{{ item.seq }}</span><strong>{{ item.title }}</strong>{{ icon('arrow',15) }}</a>{% endfor %}
+  </div>
+{% endif %}

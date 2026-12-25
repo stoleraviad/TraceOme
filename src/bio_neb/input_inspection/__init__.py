@@ -1,1 +1,0 @@
-"""Registered-input inspection."""

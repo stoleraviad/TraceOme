@@ -1,15 +1,11 @@
-**
-!containers/
-!containers/parabricks-worker/
-!containers/parabricks-worker/requirements.txt
-!src/
-!src/bio_neb/
-!src/bio_neb/contracts.py
-!src/bio_neb/fasta_selection.py
-!src/bio_neb/parabricks/
-!src/bio_neb/parabricks/worker_exchange.py
-!src/bio_neb/parabricks/reusable_object_storage_parabricks.py
-# Explicitly retain the highest-risk exclusions as readable policy evidence.
-**/.env
-**/.git
-**/.venv
+.git
+.venv
+.pytest_cache
+.ruff_cache
+.import_linter_cache
+.learning
+tests
+docs
+__pycache__
+*.pyc
+.env

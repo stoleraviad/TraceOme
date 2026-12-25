@@ -1,0 +1,8 @@
+{% from "icons.html" import icon %}
+{% macro run_views(run, stopped, exploring) -%}
+  <nav class="tabs run-views" aria-label="Saved run">
+    <a href="{{ '/controls?run=' ~ run ~ '&workspace=true' if stopped else '/workspace/' ~ run ~ '?stage=reporting' }}"
+       hx-boost="false"{% if not exploring %} aria-current="page"{% endif %}>{{ 'Closing report' if stopped else 'Report' }}</a>
+    <a href="/workspace/{{ run }}/explore" hx-boost="false"{% if exploring %} aria-current="page"{% endif %}>{{ icon('ask',15) }} Explore</a>
+  </nav>
+{%- endmacro %}

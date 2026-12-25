@@ -1,0 +1,42 @@
+{% set outputs=view.outputs %}
+{% if plan %}
+  <div class="panel-grid">
+    <section class="panel">
+      <div class="kicker">Execution plan</div>
+      <h2>{{ plan.run_assembly.assembly_name or plan.reference_genome }}</h2>
+      <p>{{ plan.reference_genome }} · {{ plan.fastq_inputs | length }} inputs</p>
+      <p>{{ event_link(plan.approval_receipt.decision_event_id, 'Plan approval') }}</p>
+    </section>
+    <section class="panel emphasis">
+      <div class="kicker">Output path</div>
+      <h2>{{ 'Reuse prior outputs' if plan.reuse_source else 'Prepare new outputs' }}</h2>
+      {% if plan.reuse_source %}<p>Source · {{ proposal.reuse_source.label if proposal and proposal.reuse_source else plan.reuse_source.run_id }}</p>{% endif %}
+      <p>{{ 'Outputs verified' if outputs else 'No verified outputs at this event.' }}</p>
+    </section>
+  </div>
+{% endif %}
+{% if outputs %}
+  <section class="results">
+    <h2>Verified outputs <span>{{ outputs.outputs | length }} files</span></h2>
+    {% for out in outputs.outputs %}
+    <details class="block" id="output-{{ loop.index }}">
+      <summary>{{ icon('file',16) }} {{ out.location.split('/')[-1] }} <span>{{ '{:,}'.format(out.identity.byte_count) }} bytes</span></summary>
+      <dl>
+        <dt>Location</dt><dd>{{ out.location }}</dd><dt>Producer</dt><dd>{{ out.producer }}</dd>
+        {% if out.identity.crc32c %}<dt>CRC32C</dt><dd>{{ out.identity.crc32c }}</dd>{% endif %}
+        {% if out.identity.sha256 %}<dt>SHA-256</dt><dd><code>{{ out.identity.sha256 }}</code></dd>{% endif %}
+        <dt>Comparison</dt><dd>{{ 'Matches the recorded expected identity' if out.expected_identity else 'Producer recorded the identity without an independent comparison' }}</dd>
+        {% if out.source_proof %}<dt>Source proof</dt><dd>{{ out.source_proof }}</dd>{% endif %}
+      </dl>
+    </details>
+    {% endfor %}
+  </section>
+{% endif %}
+<section class="results">
+  <h2>Execution steps</h2>
+  <div class="timeline">
+    {% for item in entries if not item.review_kind %}
+    <a {{ follow(go(event=item.event_id)) }}><span>#{{ item.seq }}</span><strong>{{ item.title }}</strong><span>{{ item.occurred_at[11:19] }} UTC</span>{{ icon('arrow',15) }}</a>
+    {% else %}<p>There are no execution events yet.</p>{% endfor %}
+  </div>
+</section>

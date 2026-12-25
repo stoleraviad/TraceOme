@@ -1,1 +1,0 @@
-"""Agentic Journey vertical module."""

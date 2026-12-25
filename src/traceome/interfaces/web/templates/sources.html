@@ -1,0 +1,12 @@
+{% macro source_values(references) -%}
+  {% if references %}
+    <details class="record">
+      <summary>Source values · {{ references | length }}</summary>
+      <dl class="source-values">
+        {% for ref in references %}
+        <dt><code>{{ ref.path }}</code></dt><dd>{{ ref.value }}</dd>
+        {% endfor %}
+      </dl>
+    </details>
+  {% endif %}
+{%- endmacro %}

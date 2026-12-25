@@ -1,0 +1,20 @@
+<section class="replay" aria-label="Replay controls">
+  <div class="replay-title">
+    <strong>{{ icon('replay',16) }} Replay · Read only</strong>
+    <span>{% if view.pending %}Paused at {{ gate_names[view.pending.kind] }}{% elif view.through==view.available %}End of recording{% elif playing %}Playing · Stops at each review{% else %}Paused{% endif %}</span>
+    <span>Event {{ view.through }} of {{ view.available }}</span>
+  </div>
+  <div class="replay-buttons">
+    {% if view.through > 1 %}<a class="btn" href="{{ nav.url(at=view.through-1) }}" aria-label="Previous event">{{ icon('back',14) }}</a>{% endif %}
+    {% if playing %}<a class="btn" href="{{ nav.url(at=view.through) }}">{{ icon('pause',14) }} Pause</a>
+    {% elif view.through==view.available %}<a class="btn" href="{{ nav.url(at=1,play=1) }}">Restart</a>
+    {% else %}<a class="btn" href="{{ nav.url(at=view.through+1,play=1) }}">{{ icon('play',13) }} Play</a>{% endif %}
+    {% if view.through < view.available %}<a class="btn" href="{{ nav.url(at=view.through+1) }}" aria-label="Next event">{{ icon('arrow',14) }}</a>{% endif %}
+    <form method="get" hx-push-url="true">
+      <input type="range" name="at" min="1" max="{{ view.available }}" value="{{ view.through }}" aria-label="Select recorded event">
+      <button class="btn" type="submit">Go</button>
+    </form>
+  </div>
+  <div class="replay-latest">{{ event_link(view.feed.items[-1].event_id) }} <span>{{ view.feed.items[-1].title | truncate(115) }}</span></div>
+  <noscript>Use Next event to advance one event at a time.</noscript>
+</section>

@@ -1,0 +1,3 @@
+{% macro follow(link, fragment='') -%}
+href="{{ link }}{{ fragment }}"{% if link.private is defined and link.private %} hx-post="{{ link }}{{ fragment }}" hx-vals='{{ link.private | tojson }}' hx-params="{{ link.private | join(',') }}" hx-push-url="true"{% endif %}
+{%- endmacro %}

@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --locked --extra observability
+
+      - name: Format check (ruff)
+        run: uv run --no-sync ruff format --check
+
+      - name: Lint (ruff)
+        run: uv run --no-sync ruff check
+
+      - name: Type check (pyright)
+        run: uv run --no-sync pyright
+
+      - name: Architecture boundaries (import-linter)
+        run: uv run --no-sync lint-imports
+
+      - name: Test suite (pytest, core)
+        run: uv run --no-sync pytest
+
+      - name: Tail edge cases (phase PR to main)
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: uv run --no-sync pytest -m "tail and not live"

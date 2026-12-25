@@ -1,0 +1,28 @@
+<div class="scope">
+  {% if page %}
+    {% set removed_count, excluded_count = page.context.removed, page.context.excluded %}
+    <span><b>{{ page.total + removed_count + excluded_count }}</b> accounted for</span>
+    <span><b>{{ page.total }}</b> {{ 'published' if page.scope=='published' else 'proposed' }}</span>
+    {% if removed_count %}<span>{{ removed_count }} removed</span>{% endif %}
+    {% if excluded_count %}<span>{{ excluded_count }} excluded</span>{% endif %}
+    {% if removed_count or excluded_count %}<a {{ follow(go('investigation',tab='changes',anchor=page.anchor_id)) }}>View decisions {{ icon('arrow',14) }}</a>{% endif %}
+  {% elif stage=='planning' %}
+    <span><b>{{ req.target_hints | length }}</b> named at intake</span>
+    {% if proposal %}<span><b>{{ proposal.target_labels | length }}</b> {{ 'approved' if plan else 'proposed' }}</span>{% endif %}
+    <span><b>{{ req.fastq_inputs | length }}</b> input files</span>
+    {% if req.paper_artifacts %}<span><b>{{ req.paper_artifacts | length }}</b> papers</span>{% endif %}
+  {% elif stage=='execution' %}
+    {% if plan %}<span><b>{{ plan.pipeline_name }}</b></span>
+    <span>{{ 'Reuse approved' if plan.reuse_source else 'Execution approved' }}</span>{% endif %}
+    {% if view.outputs %}<span><b>{{ view.outputs.outputs | length }}</b> outputs verified</span>{% endif %}
+  {% elif stage=='investigation' and trace %}
+    <span><b>{{ trace.items | length }}</b> items in history</span>
+    <span><b>{{ counts.current }}</b> in {{ 'final' if view.retained is not none else 'current' }} selection</span>
+    {% if removed %}<span><b>{{ removed }}</b> removed</span>{% endif %}
+    {% if excluded %}<span><b>{{ excluded }}</b> excluded from report</span>{% endif %}
+  {% elif stage=='investigation' and view.retained is not none %}
+    <span><b>{{ view.retained }}</b> retained</span><span><b>{{ view.removed }}</b> removed</span>
+  {% else %}
+    <span>{{ section.summary }}</span>
+  {% endif %}
+</div>

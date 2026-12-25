@@ -1,0 +1,55 @@
+{% if reviews %}
+  <details class="block" id="reviews-{{ stage }}">
+    <summary>Review decisions <span>{{ section.node.decision_count }} recorded</span></summary>
+    {% for review in reviews %}
+      <div class="decision">
+        <div class="kicker">{{ gate_names[review.kind] }} · {{ event_link(review.request_event_id,'Request') }}</div>
+        {% if review.receipt %}
+          {% set d=review.receipt.decision %}
+          <strong>{{ d.decided_by }} · {{ d.action | title }}</strong> {{ event_link(review.receipt.decision_event_id) }}
+          {% if d.reason %}<blockquote>{{ d.reason }}</blockquote>{% endif %}
+          {% if d.amendments %}<p>Fields submitted · {{ d.amendments.keys() | join(', ') | replace('_',' ') }}</p>{% endif %}
+        {% else %}<strong>No decision recorded at this point</strong>{% endif %}
+        <details class="record">
+          <summary>What was presented</summary>
+          <p>{{ review.reason }}</p>
+          {% for note in review.agent_notes %}
+            <aside><b>Agent note · {{ note.role | replace('_',' ') }}</b><p>{{ note.text }}</p>{{ source_values(note.references) }}{{ event_link(note.run_event_id) }}</aside>
+          {% endfor %}
+        </details>
+        <a class="read-at" href="{{ nav.url(at=stages.events[review.request_event_id].seq) }}">{{ icon('replay',15) }} Replay this review</a>
+      </div>
+    {% endfor %}
+  </details>
+{% endif %}
+{% if attempts or not view.briefs or view.briefs.unrecorded_attempts %}
+  <details class="block" id="briefs-{{ stage }}">
+    <summary>{{ icon('file',16) }} Agent context <span>{{ attempts | length }} recorded for this stage</span></summary>
+    {% if not view.briefs %}
+      <p>The saved agent context could not be checked against these events.</p>
+    {% elif view.briefs.unrecorded_attempts %}
+      <p>{{ view.briefs.unrecorded_attempts }} attempts across this run have no recorded brief.</p>
+    {% endif %}
+    {% for attempt in attempts %}
+      {% set brief=attempt.brief %}
+      <div class="decision">
+        <strong>{{ brief.role | replace('_',' ') | capitalize }}</strong> {{ event_link(attempt.agent_run_event_id, 'Attempt') }}
+        <p class="muted">Input through event #{{ brief.through_count }} · {{ attempt.outcome | replace('_',' ') if attempt.outcome else 'No completion at this point' }}</p>
+        <dl>
+          <dt>Task</dt><dd>{{ brief.responsibility }}</dd>
+          <dt>Authority</dt><dd>{{ brief.authority }}</dd>
+          {% if brief.question %}<dt>Question</dt><dd>{{ brief.question }}</dd>{% endif %}
+          {% for q in brief.questions %}<dt>Question about {{ q.label }}</dt><dd>{{ q.text }} {{ event_link(q.decision_event_id, q.asked_by) }}</dd>{% endfor %}
+          {% if brief.checkpoint %}<dt>Checkpoint</dt><dd>{{ brief.checkpoint }}</dd>{% endif %}
+          {% if attempt.instruction %}<dt>Instruction</dt><dd>{{ attempt.instruction }}</dd>{% endif %}
+          {% if brief.evidence %}<dt>Evidence</dt><dd>{% for event in brief.evidence %}{{ event_link(event.source_event_id) }} {% endfor %}</dd>{% endif %}
+          {% for d in brief.decisions %}<dt>{{ gate_names[d.kind] }}</dt><dd>{{ d.decided_by }} · {{ d.action }} {{ event_link(d.decision_event_id) }}{% if d.comment %}<p>{{ d.comment }}</p>{% endif %}</dd>{% endfor %}
+          {% for item in brief.items %}<dt>{{ item.label }}</dt><dd>{{ label(item.verdict) if item.verdict else 'No identity check recorded' }}{% if item.status %} · {{ label(item.status) }}{% endif %}</dd>{% endfor %}
+          {% for omission in brief.omissions %}<dt>Omitted</dt><dd>{{ omission.field }} · {{ omission.omitted_count }} · {{ omission.why }}</dd>{% endfor %}
+          {% if attempt.models %}<dt>Models used</dt><dd>{{ attempt.models | join(', ') }}</dd>{% endif %}
+          {% if attempt.tools_called %}<dt>Tools called</dt><dd>{{ attempt.tools_called | join(', ') }}</dd>{% endif %}
+        </dl>
+      </div>
+    {% endfor %}
+  </details>
+{% endif %}

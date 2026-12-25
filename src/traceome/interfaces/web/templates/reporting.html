@@ -1,0 +1,34 @@
+{% if page %}
+  {% set ctx=page.context %}
+  {% set published=page.scope=='published' %}
+  {% set axis=page.filters.group_by %}
+  {% set any_filter=filters or page.search or page.filters.claim_id %}
+  {% include "findings_list.html" %}
+  {% set explanation=view.report.explanatory_synthesis %}
+  {% if explanation %}
+    <details class="block" id="explanation">
+      <summary>Agent-selected highlights {{ '· Draft' if not published }}</summary>
+      <aside>
+        <p>{{ explanation.disclaimer }}</p>
+        {% if explanation.coverage %}
+          {% set coverage=explanation.coverage %}
+          {% set counts=coverage.summary %}
+          {% if explanation.references %}<ul>{% for item in explanation.references %}<li>{{ item.value }}</li>{% endfor %}</ul>
+          {% else %}<p>{{ explanation.narrative }}</p>{% endif %}
+          <p>The writer received totals for {{ counts.row_count }} items and details for {{ coverage.detail_target_ids | length }} of {{ counts.exception_count }} exceptions.</p>
+          {{ source_values(explanation.references) }}
+          {{ event_link(coverage.run_event_id,'Writer attempt') }}
+        {% else %}<p>{{ explanation.narrative }}</p>{% endif %}
+      </aside>
+    </details>
+  {% endif %}
+{% else %}
+  <section class="empty">
+    <h2>{{ 'Run stopped before publication' if view.stop else 'Preparing the report' }}</h2>
+    <p>Findings appear here when a draft is ready for review or publication is complete.</p>
+    {% if stages.sections.investigation.available %}<a class="action" {{ follow(go('investigation')) }}>Explore the investigation {{ icon('arrow',14) }}</a>{% endif %}
+  </section>
+  <div class="timeline">
+    {% for item in entries if item.level in ['key','step'] %}<a {{ follow(go(event=item.event_id)) }}><span>#{{ item.seq }}</span><strong>{{ item.title }}</strong>{{ icon('arrow',15) }}</a>{% endfor %}
+  </div>
+{% endif %}

@@ -1,0 +1,12 @@
+{
+  "GCF_000002985.6.fa.amb.head": "Content-Length: 14\n",
+  "GCF_000002985.6.fa.ann.head": "Content-Length: 296\n",
+  "GCF_000002985.6.fa.bwt.head": "Content-Length: 100286508\n",
+  "GCF_000002985.6.fa.fai": "NC_003279.8\t15072434\t13\t50\t51\nNC_003280.10\t15279421\t15373910\t50\t51\nNC_003281.10\t13783801\t30958934\t50\t51\nNC_003282.8\t17493829\t45018425\t50\t51\nNC_003283.11\t20924180\t62862145\t50\t51\nNC_003284.9\t17718942\t84204822\t50\t51\nNC_001328.1\t13794\t102278156\t50\t51\n",
+  "GCF_000002985.6.fa.fai.head": "Content-Length: 247\n",
+  "GCF_000002985.6.fa.head": "Content-Length: 102292226\n",
+  "GCF_000002985.6.fa.pac.head": "Content-Length: 25071602\n",
+  "GCF_000002985.6.fa.sa.head": "Content-Length: 50143256\n",
+  "bwa_mem_index.loc": "GCF_000002985.6\tGCF_000002985.6\tCaenorhabditis elegans (GCA_000002985.3_WBcel235)\t/cvmfs/brc.galaxyproject.org/data/genomes/GCF_000002985.6/bwa_mem_index/v1/GCF_000002985.6/GCF_000002985.6.fa\n",
+  "fasta_indexes.loc": "GCF_000002985.6\tGCF_000002985.6\tCaenorhabditis elegans (GCA_000002985.3_WBcel235)\t/cvmfs/brc.galaxyproject.org/data/genomes/GCF_000002985.6/sam_fasta_index/v1/GCF_000002985.6/GCF_000002985.6.fa\n"
+}

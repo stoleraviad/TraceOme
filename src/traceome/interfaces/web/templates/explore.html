@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explore · {{ view.sample_id }} · TraceOme</title>
+  <link rel="stylesheet" href="/workspace-assets/findings.css">
+  <link rel="stylesheet" href="/workspace-assets/workspace.css">
+  <link rel="stylesheet" href="/workspace-assets/explore.css">
+  <script defer src="/workspace-assets/explore.js"></script>
+</head>
+<body>
+{% from "icons.html" import icon %}
+{% from "run_views.html" import run_views %}
+{% set stopped = view.kind == "stopped" %}
+{% set demo = view.mode == "demo" %}
+<header class="desk-header">
+  <div class="brand-group">
+    <a class="brand" href="/"><span>{{ icon('logo',25) }}</span>TraceOme</a>
+    <a class="runs-link" href="/workspace/{{ run }}">{{ icon('back',15) }} Journey</a>
+  </div>
+  {{ run_views(run, stopped, true) }}
+</header>
+<main id="explore" data-run="{{ run }}" data-revision="{{ view.revision }}" data-turns="{{ context_turns }}"
+      data-report="{{ view.report_id or '' }}" data-basis="{{ view.basis_digest or '' }}">
+  <aside class="run-context" aria-label="Saved run">
+    <div class="context">
+      <span class="mode">{{ "Demo" if demo else "Live run" }}</span>
+      <span class="state{{ ' draft' if stopped }}">{{ "Stopped · unapproved" if stopped else "Published" }}</span>
+    </div>
+    <h2>Original question</h2>
+    <p class="original">{{ view.original_question }}</p>
+    <dl class="identity">
+      <dt>Sample</dt><dd>{{ view.sample_id }}</dd>
+      {% if view.file_sample %}<dt>File column</dt><dd>{{ view.file_sample }}</dd>{% endif %}
+      <dt>Run</dt><dd><a href="/workspace/{{ run }}" title="{{ run }}">{{ run[:8] }} {{ icon('open',14) }}</a></dd>
+    </dl>
+    <div class="case-links">
+      {% for source in view.initial.sources %}
+        <a href="/workspace/{{ run }}?event={{ source.event_id }}">{{ source.label }} {{ icon('open',14) }}</a>
+      {% endfor %}
+    </div>
+  </aside>
+  <section class="conversation" aria-labelledby="chat-title">
+    <div class="chat-heading">
+      <h1 id="chat-title">Explore this run</h1>
+      <button class="btn" type="button" id="clear-chat" hidden>Clear chat</button>
+    </div>
+    <p class="subhead">Read-only agent · {{ "Scripted offline demo" if demo else "Live model" }}</p>
+    <div class="opening">
+      <h2>{{ icon("file",18) }} {{ view.initial.title }}</h2>
+      {% for line in view.initial.lines %}<p>{{ line }}</p>{% endfor %}
+    </div>
+    <div id="thread" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>
+    <div class="composer">
+      <p role="alert" id="chat-error" hidden></p>
+      <p id="chat-status" role="status" hidden></p>
+      <form id="ask-run" method="post" autocomplete="off">
+        <label for="question">Ask about this run</label>
+        <div class="composer-box">
+          <textarea id="question" maxlength="{{ max_length }}" rows="2" required aria-describedby="chat-hint"
+            placeholder="{{ 'Ask about the saved rows, thresholds or decisions' if view.row_count else 'Ask about the original question or why this run stopped' }}"></textarea>
+          <button class="action" type="submit" disabled>Ask {{ icon('arrow',17) }}</button>
+        </div>
+      </form>
+      <p id="chat-hint">{{ "Questions stay in this local demo." if demo else "Asking sends the original question, your new question, recent context and selected evidence to the configured model." }}
+        <span id="storage-note">Chat stays in this tab.</span> The {{ 'closing record' if stopped else 'approved report' }} stays unchanged.</p>
+      <div id="suggestions">
+        <p>Try a question</p>
+        {% for question in view.suggestions %}<button type="button">{{ question }}</button>{% endfor %}
+      </div>
+      <noscript>Enable JavaScript to ask a question.</noscript>
+    </div>
+  </section>
+</main>
+</body>
+</html>

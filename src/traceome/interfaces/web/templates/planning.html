@@ -1,0 +1,91 @@
+{% from "window.html" import search_box, pager with context %}
+{% set scope = proposal.scope if proposal else none %}
+<div class="panel-grid">
+  <section class="panel">
+    <div class="kicker">Original request</div>
+    <h2>{{ req.sample_id }}</h2>
+    <p>{{ req.requested_by }} · {{ event_link(view.feed.items[0].event_id, 'Intake') }}</p>
+    {% if req.review_checkpoint %}<blockquote>{{ req.review_checkpoint }}</blockquote>{% endif %}
+    <details class="record" id="inputs">
+      <summary>Input files and labels</summary>
+      <dl>
+        {% for f in req.fastq_inputs %}<dt>Input {{ loop.index }}</dt><dd>{{ f.location }}</dd>{% endfor %}
+        {% for p in req.paper_artifacts %}<dt>Paper {{ loop.index }}</dt><dd>{{ p.artifact_id }}</dd>{% endfor %}
+        <dt>Named labels</dt><dd>{{ req.target_hints | join(', ') or 'None recorded' }}</dd>
+      </dl>
+    </details>
+  </section>
+  <section class="panel emphasis">
+    <div class="kicker">{{ 'Approved plan' if plan else 'Proposed plan' if proposal else 'Planning' }}</div>
+    {% if proposal %}
+      <h2>{{ proposal.assembly_name or proposal.reference_genome }}</h2>
+      <p>{{ proposal.reference_genome }} · {{ proposal.reference_source | replace('_',' ') }}</p>
+      {% if plan %}<p>{{ event_link(plan.approval_receipt.decision_event_id, 'Approved by ' ~ plan.approval_receipt.decision.decided_by) }}</p>{% endif %}
+      <details class="record" id="plan-details">
+        <summary>Plan details</summary><dl>
+          <dt>Work</dt><dd>{{ proposal.projected_work }}</dd>
+          <dt>Estimate</dt><dd>{{ proposal.cost_display }}</dd>
+          {% if proposal.reuse_source %}<dt>Reuse source</dt><dd>{{ proposal.reuse_source.label }}</dd>{% endif %}
+          {% if proposal.index_source %}<dt>Index source</dt><dd>{{ proposal.index_source }}</dd>{% endif %}
+        </dl>
+      </details>
+    {% else %}
+      <h2>No active proposal</h2>
+      <p>Check the Journey for the steps recorded so far.</p>
+    {% endif %}
+  </section>
+</div>
+{% if scope %}
+  {% if scope.unmatched %}<div class="warning"><strong>Outside the proposal</strong><p>{{ scope.unmatched | join(', ') }}</p></div>{% endif %}
+  {% for caution in scope.cautions %}<p class="warning">{{ caution }}</p>{% endfor %}
+  {% if scope.last_selection_event_id %}<p>{{ event_link(scope.last_selection_event_id, 'Selection amended') }}</p>{% endif %}
+  {% if scope.readings %}
+  <details class="block" id="readings" {% if view.pending and view.pending.kind=='gate1' %}open{% endif %}>
+    <summary>How Astra read the question <span>{{ scope.readings | length }} interpretations</span></summary>
+    {% for reading in scope.readings %}
+    <aside>
+      <b>Agent interpretation · {{ reading.role | replace('_',' ') }}</b> {{ event_link(reading.run_event_id) }}
+      <blockquote>{{ reading.part.excerpt }}</blockquote>
+      {% if reading.excerpt_start is none %}<p class="warning">Excerpt could not be matched to the question.</p>{% endif %}
+      <p>{{ reading.part.intent | replace('_',' ') | capitalize }} · {{ reading.part.expected_answer }}</p>
+      {% if reading.part.labels %}<p>Suggested labels · {{ reading.part.labels | join(', ') }}</p>{% endif %}
+      {% if reading.unmatched %}<p class="warning">Outside this proposal · {{ reading.unmatched | join(', ') }}</p>{% endif %}
+    </aside>
+    {% endfor %}
+  </details>
+  {% endif %}
+{% endif %}
+{% if proposal and window %}
+  {% if not proposal.target_labels %}
+    <section class="empty"><h2>No individual targets selected</h2>
+      <p>The plan can cover sample preparation alone. A report with zero items cannot answer a question about specific targets.</p>
+    </section>
+  {% else %}
+    <section class="results">
+      {{ search_box('Approved selection' if plan else 'Proposed selection','Find a target or source') }}
+      {% if window.rows %}
+        <p class="hint">Named at intake compares labels. Identity checks appear in Investigation.</p>
+        <div class="list">
+          <div class="columns heading"><span>Target</span><span>Source</span><span>Named at intake</span><span>Evidence</span></div>
+          {% for row in window.rows %}
+          <details class="finding" id="target-{{ window.start + loop.index }}">
+            <summary class="columns">
+              <span class="target">{{ row.label }}</span><span>{{ row.source }}</span>
+              <span class="secondary">{{ '—' if row.named is none else 'Yes' if row.named else 'No' }}</span>
+              <span class="identity secondary">{{ 'Excerpt' if row.quote else 'Event' if row.event_id else '—' }}</span>
+              <span class="chevron">{{ icon('expand') }}</span>
+            </summary>
+            <div class="detail">
+              <div>Named at intake · {{ 'Unknown' if row.named is none else 'Yes' if row.named else 'No' }}</div>
+              <div>{% if row.proposed_site %}<strong>{{ row.proposed_site }}</strong>{% endif %}
+                {% if row.claim_id %}<p class="identity">Claim {{ row.claim_id }}</p>{% endif %}
+                {% if row.quote %}<blockquote>{{ row.quote }}</blockquote>{% endif %}
+                {{ event_link(row.event_id,'Source') if row.event_id else 'No source event recorded for this label.' }}</div>
+            </div>
+          </details>
+          {% endfor %}
+        </div>{{ pager() }}
+      {% endif %}
+    </section>
+  {% endif %}
+{% endif %}

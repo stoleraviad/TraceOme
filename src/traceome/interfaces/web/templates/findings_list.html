@@ -1,0 +1,246 @@
+  {% macro evidence_link(uid, text) -%}
+    {% if workspace %}{{ event_link(uid, text) }}{% else %}<a href="/?run={{run}}&amp;event={{uid}}" rel="noopener noreferrer" target="_blank">{{ text }} {{ icon('open',14) }}</a>{% endif %}
+  {%- endmacro %}
+  {% macro quote(citation) %}
+    <blockquote>{{ citation.line }}</blockquote>
+    {{ evidence_link(citation.source_event_id, 'Source extract · span ' ~ citation.start_offset ~ '–' ~ citation.end_offset) }}
+  {% endmacro %}
+  {% if ctx.file_sample %}<p class="meta">File sample · {{ ctx.file_sample }}</p>{% endif %}
+  {% if ctx.comparison %}
+  <details class="record" id="researcher-comparison" open>
+    <summary>Researcher comparison · full selection</summary>
+    <dl>
+      {% for heading, value in comparison_lines(ctx.comparison, compact=true) %}
+        <dt>{{ heading }}</dt><dd>{{ value }}</dd>
+      {% endfor %}
+    </dl>
+    {% if ctx.comparison.result %}
+    <nav class="active compare-set" aria-label="Inspect comparison evidence">
+      {% for group, targets in ctx.comparison.result.groups().items() %}
+      {% if targets %}
+      <a class="chip" {{ follow(comparison_group(group)) }} {% if filters.get('comparison') == group %}aria-current="page"{% endif %}>{{ label(group) }} ({{ targets|length }}) {{ icon('arrow',14) }}</a>
+      {% else %}<span>{{ label(group) }} (0)</span>{% endif %}
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {{ evidence_link(ctx.comparison.decision_event_id, 'Review decision') }}
+  </details>
+  {% endif %}
+  {% if ctx.comparisons %}
+  <details class="record" id="recorded-comparisons" open>
+    <summary>Recorded comparisons · full report</summary>
+    <ul>{% for statement in ctx.comparisons %}<li>{{ statement }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if ctx.finding_summaries %}
+  <details class="record" id="investigation-findings">
+    <summary>Investigation findings · full report</summary>
+    <p>An item can support more than one finding. These counts cover the full report selection.</p>
+    <ul>{% for statement in ctx.finding_summaries %}<li>{{ statement }}</li>{% endfor %}</ul>
+    <p>The Journey keeps the investigator’s review notes and decisions.</p>
+  </details>
+  {% endif %}
+  {% if not page.total %}
+  <section class="empty">
+    <h2>{{ 'No items in this selection' if ctx.removed or ctx.excluded else 'No individual targets in this report' }}</h2>
+    <p>{% if ctx.removed or ctx.excluded %}The recorded decisions left no items in the report. See the run for the earlier selection.
+       {% else %}This report contains no target observations. The run record still shows the execution, outputs and decisions.{% endif %}</p>
+    <a {{ follow(go('execution') if workspace else '/?run=' ~ run) }} class="action">{{ 'View execution' if workspace else 'View run record' }} {{ icon('arrow') }}</a>
+  </section>
+  {% else %}
+  <div class="reading-key">
+    <p><b>Source text</b> · {% if ctx.cited_items %}{{ ctx.cited_items }} of {{ page.total }} items link to supplied text.{% else %}No paper line is linked to this selection.{% endif %}
+      {% if ctx.replacements %}{{ ctx.replacements }} replacement{{ 's' if ctx.replacements != 1 }}. Earlier text is shown as history only.{% endif %}</p>
+    <p><b>File GT</b> is the raw genotype field. Limits apply separately to depth (DP ≥ {{ ctx.thresholds.minimum_depth }}) and genotype quality (GQ ≥ {{ ctx.thresholds.minimum_genotype_quality }}). A dash means no value was recorded.</p>
+  </div>
+  <nav class="grouping" aria-label="Group findings">
+    <strong>Group by</strong>
+    <div class="tabs">
+    {% for key, title in axes.items() %}
+      <a {{ follow(link(group_by=key)) }} {% if key == axis %}aria-current="page"{% endif %}>{{ title }}</a>
+    {% endfor %}
+    </div>
+  </nav>
+  {% if any_filter %}
+  <div class="active" aria-label="Current selection">
+    {% if page.filters.claim_id %}<a class="chip" {{ follow(remove('claim_id')) }} aria-label="Remove single item filter">One item {{ icon('clear',14) }}</a>{% endif %}
+    {% for key,value in filters.items() %}
+    <a class="chip" {{ follow(remove(key)) }} aria-label="Remove {{ axes[key] }} filter">{{ axes[key] }} · {{ label(value) }} {{ icon('clear',14) }}</a>
+    {% endfor %}
+    {% if page.search %}<a class="chip" {{ follow(link(search='')) }} aria-label="Remove search">“{{ page.search }}” {{ icon('clear',14) }}</a>{% endif %}
+    <a class="reset" {{ follow(reset) }}>Clear all</a>
+  </div>
+  {% endif %}
+  {% if page.groups %}
+  <section aria-label="{{ axes[axis] }} groups" class="groups" data-size="{{ page.groups|length }}">
+    {% set available = page.groups | sum(attribute='count') %}
+    {% for group in page.groups %}
+      <a {{ follow(toggle(group.value)) }} class="group {{ group.value }}" {% if current == group.value %}aria-current="true"{% endif %}>
+        <div class="count">{{ group.count }}
+        {% if current == group.value %}{{ icon('good',20) }}{% else %}{{ icon('arrow',17) }}{% endif %}</div>
+        <div class="group-label">{{ group.label }}</div>
+        <progress value="{{ group.count }}" max="{{ available or 1 }}" aria-hidden="true"></progress>
+      </a>
+    {% endfor %}
+  </section>
+  {% if current %}<p class="hint">Counts show all options for {{ axes[axis]|lower }}. Select again to clear.</p>{% endif %}
+  {% endif %}
+  <section aria-labelledby="list-title" class="results">
+    <div class="toolbar">
+      <h2 id="list-title">Findings <span>{{ page.matched }} of {{ page.total }}</span></h2>
+      <form method="post" action="{{ search_action }}" role="search" autocomplete="off"{% if workspace %} hx-push-url="true"{% endif %}>
+        {% for key, value in search_action.private.items() %}<input type="hidden" name="{{key}}" value="{{value}}">{% endfor %}
+        <label class="search">{{ icon('find',18) }}<input id="report-search" aria-label="Find a target, source text, genotype or outcome" type="search" placeholder="Target, source or GT" maxlength="256" name="search" value="{{page.search}}"></label>
+        <button class="btn submit" type="submit">Search</button>
+      </form>
+    </div>
+    {% if not page.entries %}
+    <div class="empty">
+      {% if page.matched %}
+        <h2>This page is past the last finding</h2>
+        <a class="action" {{ follow(link(offset=last)) }}>Last page {{ icon('arrow') }}</a>
+      {% else %}
+        <h2>No findings match this selection</h2>
+        <p>The {{ 'published report' if published else 'review draft' }} still contains {{ page.total }} {{ 'item' if page.total == 1 else 'items' }}.</p>
+        <a class="action" {{ follow(reset) }}>Show all findings {{ icon('arrow') }}</a>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="list observations {{ 'with-source' if ctx.cited_items or ctx.replacements }}">
+      <div class="columns heading" aria-hidden="true">
+        <span>Target</span>
+        {% if ctx.cited_items or ctx.replacements %}<span>Source text</span>{% endif %}
+        <span class="file-fields"><span>File GT</span><span>DP</span><span>GQ</span></span>
+        <span class="result-title">Observation</span>
+      </div>
+      {% for item, description in rows %}
+        <details class="finding" id="finding-{{ item.claim_id }}" {% if page.matched == 1 %}open{% endif %}>
+          <summary class="columns">
+            <span class="target">{{ item.label }}
+              {% if item.section == flagged_section %}<span class="flag">{{ icon('flag',14) }} Flagged</span>{% endif %}
+            </span>
+            {% if ctx.cited_items or ctx.replacements %}
+              <span class="source-text">
+              {% if item.citations %}{{ item.citations[0].line }}{% if item.citations | length > 1 %} <b>+{{ item.citations | length - 1 }}</b>{% endif %}
+              {% elif item.earlier_claims %}<b>Replaced target</b> · see history
+              {% else %}No paper line{% endif %}
+              </span>
+            {% endif %}
+            {% set values=description.dimensions(item,ctx.thresholds) %}
+            <span class="file-fields">
+              <span><small>File GT </small>{{ item.genotype if item.genotype is not none else '—' }}</span>
+              <span class="{{ values.depth }}" title="Depth · {{ label(values.depth) }}"><small>DP </small>{{ item.depth if item.depth is not none else '—' }}{% if values.depth == 'below_limit' %} ↓{% endif %}</span>
+              <span class="{{ values.quality }}" title="Genotype quality · {{ label(values.quality) }}"><small>GQ </small>{{ item.genotype_quality if item.genotype_quality is not none else '—' }}{% if values.quality == 'below_limit' %} ↓{% endif %}</span>
+            </span>
+            <span class="result-status">
+              <span class="outcome {{ item.status }}">{{ label(item.status) }}</span>
+              {% if item.verdict == 'verified' and item.status in unobserved %}<small>{{ 'No covering record' if item.record_kind == 'none' else label(item.record_kind) }}</small>{% endif %}
+              {% if ctx.comparison and ctx.comparison.result %}<small>{{ item.target_id }} · Comparison · {{ label(values.comparison) }}</small>{% endif %}
+              {% if axis in ['identity','origin','target'] %}<small>{{ label(values[axis]) }}</small>{% endif %}
+            </span>
+            <span class="chevron">{{ icon('expand') }}</span>
+          </summary>
+          <div class="detail">
+            <div class="answer">
+              <div class="kicker">Recorded finding</div>
+              <p>{{ item.claim }}</p>
+              {% if item.verdict != 'verified' %}
+                <p>Identity check · {{ label(item.verdict) }}. No sample observation was made.</p>
+              {% elif item.status in unobserved %}
+                <p>Identity verified. This observation cannot establish presence or absence.</p>
+              {% endif %}
+              {% if item.differences %}<p>Differences · {{ item.differences|join(', ')|replace('_',' ') }}</p>{% endif %}
+              {% for note in item.check_notes %}<p>Check note · {{ note }}</p>{% endfor %}
+              {% if item.note %}<p class="sub">{{ item.note }}</p>{% endif %}
+              {% if item.translation_note %}<p class="sub">{{ item.translation_note }}</p>{% endif %}
+
+            </div>
+            <div class="evidence">
+              {% if item.citations %}
+                <div class="kicker">Supplied source text · {{ item.asserted_by|join(', ') }}</div>
+                {% for citation in item.citations %}{{ quote(citation) }}{% endfor %}
+              {% endif %}
+              <div class="kicker">Evidence</div>
+              <dl>
+                <dt>Requested as</dt><dd>{{ label(description.target) }}</dd>
+                <dt>Origin</dt><dd>{{ label(description.origin) }}</dd>
+                {% if item.asserted_by|join(', ')|lower != label(description.origin)|lower %}<dt>Source</dt><dd>{{ item.asserted_by|join(', ') }}</dd>{% endif %}
+                {% if item.stated_assembly %}<dt>Stated assembly</dt><dd>{{ item.stated_assembly }}</dd>{% endif %}
+                <dt>Identity</dt><dd>{{ label(item.verdict) }}</dd>
+                {% if item.position_label %}<dt>Position</dt><dd>{{ item.position_label }}</dd>{% endif %}
+                {% if item.verdict == 'verified' %}
+                  {% if item.expected_ref or item.expected_alt %}
+                  <dt>Expected REF / ALT</dt><dd>{{ item.expected_ref or '—' }} / {{ item.expected_alt or '—' }}</dd>
+                  {% endif %}
+                  {% if item.record_alts %}<dt>Target record ALTs</dt><dd>{{ item.record_alts|join(', ') }}</dd>{% endif %}
+                  {% if item.status not in unobserved and (item.observed_ref or item.observed_alt) %}
+                  <dt>Record REF / ALT</dt><dd>{{ item.observed_ref or '—' }} / {{ item.observed_alt or '—' }}</dd>
+                  {% endif %}
+                  {% if item.allele_concordance != 'not_applicable' %}<dt>Allele check</dt><dd>{{ label(item.allele_concordance) }}</dd>{% endif %}
+                  <dt>Record kind</dt><dd>{{ item.record_kind | replace('_', ' ') }}</dd>
+                  <dt>Depth / quality</dt><dd>DP {{ item.depth if item.depth is not none else '—' }} · GQ {{ item.genotype_quality if item.genotype_quality is not none else '—' }}</dd>
+                  {% for detail in record_details(item) %}<dt>File evidence</dt><dd>{{ detail }}</dd>{% endfor %}
+                  <dt>Thresholds</dt><dd>DP ≥ {{ ctx.thresholds.minimum_depth }} · GQ ≥ {{ ctx.thresholds.minimum_genotype_quality }}</dd>
+                  {% if item.status not in unobserved and item.genotype %}<dt>Genotype</dt><dd>{{ item.genotype }}</dd>{% endif %}
+                {% endif %}
+              </dl>
+            </div>
+            {% for prior in item.earlier_claims %}
+            <div class="prior-claim">
+              <b>Earlier target · {{ prior.label }}</b> {{ evidence_link(prior.decision_event_id, 'Replacement decision') }}
+              <p>This history applies only to the earlier target.</p>
+              {% for citation in prior.citations %}{{ quote(citation) }}{% endfor %}
+              <code>{{ prior.claim_id }}</code>
+            </div>
+            {% endfor %}
+            <div class="tools">
+              {% if workspace %}
+              <a class="action" {{ follow(go('investigation', anchor=page.anchor_id, item=item.claim_id)) }}>Why this item? {{ icon('arrow',16) }}</a>
+              {% else %}
+              <a class="action" target="_blank" rel="noopener noreferrer" href="/?run={{run}}&amp;anchor={{page.anchor_id}}&amp;claim={{item.claim_id}}">Why this item? {{ icon('open',16) }}</a>
+              {% endif %}
+              {% if page.filters.claim_id %}<a {{ follow(remove('claim_id')) }}>{{ icon('back',15) }} Back to selection</a>
+              {% else %}<a {{ follow(link(claim_id=item.claim_id)) }}>Link to finding {{ icon('arrow',15) }}</a>{% endif %}
+            </div>
+            <details class="record">
+              <summary>Record details</summary>
+              <dl>
+                <dt>Row in this edition</dt><dd>{{ item.target_id }}</dd>
+                <dt>Claim</dt><dd><code>{{ item.claim_id }}</code></dd>
+                {% if item.status in unobserved and (item.observed_ref or item.observed_alt) %}
+                <dt>Raw REF / ALT</dt><dd>{{ item.observed_ref or '—' }} / {{ item.observed_alt or '—' }}</dd>
+                {% endif %}
+                {% if item.status in unobserved and item.genotype %}<dt>Raw GT field</dt><dd>{{ item.genotype }} · No genotype conclusion</dd>{% endif %}
+                {% for decision in item.approved_by %}
+                <dt>Inclusion</dt><dd>{% if workspace %}{{ event_link(decision) }}{% else %}<a href="/?run={{run}}&amp;event={{decision}}" rel="noopener noreferrer" target="_blank">{{decision}}</a>{% endif %}</dd>
+                {% endfor %}
+                {% if item.review_event_id %}
+                <dt>Review</dt><dd>{% if workspace %}{{ event_link(item.review_event_id) }}{% else %}<a href="/?run={{run}}&amp;event={{item.review_event_id}}" rel="noopener noreferrer" target="_blank">{{item.review_event_id}}</a>{% endif %}</dd>
+                {% endif %}
+              </dl>
+            </details>
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+    <nav class="pager" aria-label="Findings pages">
+      <span>{{ page.offset + 1 }}–{{ page.offset + page.entries|length }} of {{ page.matched }}</span>
+      {% if page.offset > 0 %}<a {{ follow(link(offset=0), '#list-title') }}>First</a><a class="btn" rel="prev" {{ follow(link(offset=previous), '#list-title') }}>{{ icon('back',16) }} Previous</a>{% endif %}
+      {% if page.next_offset is not none %}<a class="btn" rel="next" {{ follow(link(offset=page.next_offset), '#list-title') }}>Next {{ icon('arrow',16) }}</a><a {{ follow(link(offset=last), '#list-title') }}>Last</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+  {% endif %}
+  <footer>
+    <details class="record">
+      <summary>Report details · Frozen at event {{ page.frozen.seq }}</summary>
+      <dl>
+        <dt>Report</dt><dd>{{page.report_id}}</dd>
+        <dt>Frozen</dt><dd>{{page.frozen.occurred_at}}</dd>
+        <dt>Report basis</dt><dd><code>{{ page.basis_digest }}</code></dd>
+        <dt>Entries digest</dt><dd><code>{{ page.entries_digest }}</code></dd>
+      </dl>
+    </details>
+    {% if not workspace %}<a href="/?run={{run}}">Full report and Journey {{ icon('open',15) }}</a>
+    {% elif not replay %}<a href="{{ share }}" hx-boost="false">Standalone findings {{ icon('open',15) }}</a>{% endif %}
+  </footer>

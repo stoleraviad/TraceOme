@@ -1,0 +1,86 @@
+{% from 'links.html' import follow %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if not error %}{{ page.context.sample_id }} · {% endif %}Findings · TraceOme</title>
+  <style nonce="{{ nonce }}">{% include "findings.css" %}</style>
+</head>
+<body>
+{% from "icons.html" import icon %}
+<header>
+  <div class="wrap mast">
+    <a href="/" class="brand"><span>{{ icon('logo',26) }}</span>TraceOme</a>
+    <span class="crumb">Findings</span>
+    <div class="spacer"></div>
+    {% if not error %}
+    <button type="button" data-copy="{{ share }}" title="Includes run, edition, claim and filters. Excludes search text and its page offset." class="btn copy" hidden>{{ icon('copy',16) }} Copy {{ 'filters without search' if page.search else 'view' }}</button>
+    {% endif %}
+    {% if run %}<a class="btn" href="/?run={{run}}">Open run {{ icon('open',16) }}</a>{% endif %}
+  </div>
+</header>
+{% if error %}
+<main class="wrap empty">
+  <h1>Couldn’t open findings</h1>
+  <p>{{ error }}</p><a class="action" href="/">Return to TraceOme {{ icon('arrow') }}</a>
+</main>
+{% else %}
+{% set ctx = page.context %}
+{% set published = page.scope == 'published' %}
+{% set axis = page.filters.group_by %}
+{% set any_filter = filters or page.search or page.filters.claim_id %}
+<main class="wrap">
+  <section class="introduction">
+    <div class="context">
+      <span class="state {% if not published %}draft{% endif %}">{{ 'Published' if published else 'Review draft' }}</span>
+      <span class="mode">{{ 'Demo' if ctx.mode == 'demo' else 'Live run' }}</span>
+      <b>{{ ctx.sample_id }}</b>
+      <span class="ref">Reference {{ ctx.reference_genome }}</span>
+    </div>
+    <h1{% if ctx.research_question|length > 240 %} class="full-question"{% endif %}>{{ ctx.research_question }}</h1>
+    <div class="scope">
+      {% if ctx.removed or ctx.excluded %}<span><b>{{ page.total + ctx.removed + ctx.excluded }}</b> accounted for</span>{% endif %}
+      <span><b>{{ page.total }}</b> {{ 'published' if published else 'proposed' }} {{ 'item' if page.total == 1 else 'items' }}</span>
+      {% if ctx.removed %}<span><b>{{ ctx.removed }}</b> removed during investigation</span>{% endif %}
+      {% if ctx.excluded %}<span><b>{{ ctx.excluded }}</b> excluded from publication</span>{% endif %}
+      {% if ctx.removed or ctx.excluded %}<a href="/?run={{run}}&amp;anchor={{page.anchor_id}}&amp;omitted=true" target="_blank" rel="noopener noreferrer">View decisions {{ icon('open',14) }}</a>{% endif %}
+    </div>
+  </section>
+  {% include "findings_list.html" %}
+</main>
+<div class="toast" role="status" hidden></div>
+<script nonce="{{ nonce }}">
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[hx-vals]');
+  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const form = document.createElement('form');
+  form.method = 'post';
+  form.action = link.href;
+  for (const [name, value] of Object.entries(JSON.parse(link.getAttribute('hx-vals')))) {
+    const hidden = document.createElement('input');
+    Object.assign(hidden, {type:'hidden', name, value});
+    form.appendChild(hidden);
+  }
+  document.body.appendChild(form);
+  form.submit();
+});
+const copy = document.querySelector('[data-copy]');
+copy.hidden = false;
+copy.addEventListener('click', async () => {
+  const url = new URL(copy.dataset.copy, location.href).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    const notice = document.querySelector('[role="status"]');
+    notice.textContent = 'View link copied';
+    notice.hidden = false;
+    setTimeout(() => { notice.hidden = true; }, 2200);
+  } catch {
+    window.prompt('Copy this view link', url);
+  }
+});
+</script>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ req.sample_id }} · Journey · TraceOme</title>
+  <link rel="stylesheet" href="/workspace-assets/findings.css">
+  <link rel="stylesheet" href="/workspace-assets/workspace.css">
+  <meta name="htmx-config" content='{"attributesToSettle":[],"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"historyCacheSize":0,"historyRestoreAsHxRequest":false,"refreshOnHistoryMiss":true,"selfRequestsOnly":true}'>
+  <script defer src="/workspace-assets/htmx-2.0.11.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"></script>
+  <script defer src="/workspace-assets/workspace.js"></script>
+</head>
+<body hx-history="false">
+  {% include "desk.html" %}
+  <div class="toast" id="notice" role="alert" hidden></div>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<nav id="journey" aria-label="Journey" tabindex="-1">
+  <div class="journey-head">
+    <h2>{{ icon('journey',21) }} Journey</h2>
+    <div class="muted">{{ (shown ~ ' of ') if sel.filtered }}{{ view.through }} {{ 'event' if view.through==1 else 'events' }} · {{ view.path | sum(attribute='decision_count') }} {{ 'decision' if view.path | sum(attribute='decision_count') == 1 else 'decisions' }}</div>
+    <details class="filter" id="filter" {% if sel.filtered %}open{% endif %}>
+      <summary class="btn">{{ icon('filter',15) }} Filter</summary>
+      <form method="post" action="{{ nav.base }}" autocomplete="off" hx-push-url="true" hx-swap="outerHTML show:none">
+        {% for key,value in nav.no_filters().items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="filtering" value="1">
+        <label class="search">{{ icon('find',15) }}<input type="search" id="event-search" name="q" value="{{ sel.q }}" placeholder="Event ID, # or words" aria-label="Find an event" maxlength="256"></label>
+        <div class="levels">
+          {% for code,caption in levels.items() %}
+          <label><input type="checkbox" id="level-{{ code }}" name="{{ code }}" value="1" {% if code in sel.levels %}checked{% endif %}>{{ caption }}</label>
+          {% endfor %}
+          <label><input type="checkbox" id="reviews" name="reviews" value="1" {% if sel.reviews %}checked{% endif %}>Reviews only</label>
+        </div>
+        <button class="action" type="submit">Apply</button>
+        <a {{ follow(nav.url(**nav.no_filters())) }} hx-swap="outerHTML show:none">Clear filters</a>
+      </form>
+    </details>
+    {% if not shown %}<p>No matching events. Clear filters to see the full Journey.</p>{% endif %}
+  </div>
+  <div class="journey-list">
+    {% for name,s in stages.sections.items() %}
+      <section class="jstage" data-name="{{ name }}">
+        <div class="stage-heading">
+          <a class="stage-link" {{ nav_attributes(name,s) }}>
+            {{ step_badge(s,loop.index) }}
+            <span class="jwords"><strong>{{ name | title }}</strong><span class="jcaption">{{ s.summary }}</span></span>
+            <span class="jcount">{{ s.visible }}</span>
+          </a>
+        </div>
+        <details id="stage-{{ name }}" class="jdrop" {% if stage==name or sel.filtered and s.visible %}open{% endif %}>
+          <summary aria-label="Toggle {{ name }} details"></summary>
+          <div class="jcontents">
+            {% for topic,items in s.topics.items() %}
+              <details class="jpart" id="part-{{ name }}-{{ topic | replace(' ','-') }}" {% if focus in items or sel.q or sel.reviews %}open{% endif %}>
+                <summary><span>{{ topic }}</span><small>{{ items | length }}</small></summary>
+                <div class="jitems">
+                  {% for e in items %}
+                  <a class="jevent" data-seq="{{ e.seq }}" {{ follow(go(event=e.event_id)) }} {% if e==focus %}aria-current="location"{% endif %}>
+                    <span>#{{ e.seq }}</span>
+                    <span>{% if e.event_type=='ReviewRequested' %}{{ gate_names[e.review_kind] | capitalize }} · Review requested{% elif e.event_type=='RunRequested' %}Research question{% elif e.event_type=='ReviewDecisionRecorded' %}{{ e.title | replace('You chose ','Decision · ') }}{% else %}{{ e.title | truncate(94) }}{% endif %}</span>
+                  </a>
+                  {% endfor %}
+                </div>
+              </details>
+            {% else %}
+              <p class="jnone">{{ 'No matching events.' if s.entries else 'No events recorded yet.' }}</p>
+            {% endfor %}
+          </div>
+        </details>
+      </section>
+    {% endfor %}
+  </div>
+  {% if gates %}
+  <details class="jump" id="jump-reviews">
+    <summary>{{ icon('replay',15) }} Replay a review {{ icon('expand',14) }}</summary>
+    {% for event in gates %}
+      <a href="{{ nav.url(at=event.seq) }}">{{ gate_names[event.review_kind] | capitalize }} · {{ event.phase | title }} <span>#{{ event.seq }}</span></a>
+    {% endfor %}
+  </details>
+  {% endif %}
+  <a class="journey-skip" href="#stage-content" hx-boost="false">Back to {{ stage }} {{ icon('arrow',14) }}</a>
+</nav>

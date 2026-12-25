@@ -1,67 +1,385 @@
 [build-system]
-requires = ["setuptools>=61"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
 [project]
-name = "bio-neb-clean-agentic-journey"
-version = "0.1.0"
-description = "Clean observable Agentic Journey tracer"
+name = "traceome"
+version = "0.8.0"
+description = "Traceable, human-supervised bioinformatics research and analysis platform."
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
-    "boto3==1.43.67",
-    "logfire==4.40.0",
-    "opentelemetry-sdk==1.44.0",
-    "pydantic==2.13.4",
-    "pydantic-ai==2.25.0",
-    "pypdf==6.20.1",
-    "pysam==0.24.1",
+    "boto3>=1.37",
+    "crc32c>=2.7",
+    "dbos>=3.7.0",
+    "defusedxml>=0.7.1",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "httpx2>=2.17",
+    "jinja2>=3.1.6",
+    "nicegui>=3.18,<4",
+    "pydantic>=2.10,<3",
+    "pydantic-ai-slim[openai]>=2.77.0",
+    "pydantic-settings>=2.7,<3",
+    "pypdf>=7.2.0",
+    "pysam>=0.23",
+    "python-multipart>=0.0.20",
+    "starlette>=0.40",
+    "uvicorn>=0.34",
+]
+
+[project.optional-dependencies]
+observability = [
+    "logfire[system-metrics]>=6.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.28",
+]
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.1",
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.9",
 ]
 
 [project.scripts]
-# The Run's observation tools: pysam's bundled bcftools and samtools.
-bio-neb-bcftools = "bio_neb.investigation.observation_tools:bcftools"
-bio-neb-samtools = "bio_neb.investigation.observation_tools:samtools"
+traceome = "traceome.interfaces.cli:main"
+traceome-bcftools = "traceome.adapters.biotools.entry:bcftools"
 
-[tool.setuptools]
-package-dir = {"" = "src"}
+[tool.hatch.build.targets.wheel]
+packages = ["src/traceome"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-"bio_neb.agentic_journey" = ["instructions/*.toml"]
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
 
 [tool.ruff.lint]
-# The smallest rule set that keeps refactors safe. The gate runs on changed files only,
-# so these rules never impose a whole-repository cleanup.
-#
-#   E4, E7, E9, F  import, statement and name correctness. Ruff's default set; the repository is
-#                  already green under it, so keeping it explicit costs nothing and records intent.
-#   I              import ordering. The only selected rule that surfaces import-level duplication.
-#                  Every violation is autofixable.
-#   C901           branch complexity, above max-complexity (20, below). One of the two rules that
-#                  catch oversized functions such as `_project_one_attempt_evidence`.
-#   PLR0915        statement count, above max-statements (100, below). The other one.
-#   B              flake8-bugbear. The only selected family that finds code that is wrong rather
-#                  than shaped badly; B023 (loop-variable capture) is a live risk whenever code
-#                  moves between modules and closures.
-#
-# Deliberately left off:
-#   E501           line-too-long survives `ruff format`, so adopting it means a reformatting
-#                  project. Formatting is out of scope for this gate.
-#   W, UP, SIM, ARG, RET, N, ANN, D
-#                  style and annotation families. None of them catches duplication or oversized
-#                  functions, and together they carry several thousand violations.
-#   Type checking  not part of this gate.
-# No Ruff rule detects cross-file duplication, so duplicate classes and copied functions
-# remain a review responsibility, not a mechanical one.
-select = ["E4", "E7", "E9", "F", "I", "C901", "PLR0915", "B"]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+    "I",
+    "B",
+    "BLE001",
+    "UP",
+    "SIM",
+    "C4",
+    "PIE",
+    "RUF009",
+    "RUF036",
+    "RUF043",
+    "RUF059",
+    "RUF100",
+    "S110",
+    "S314",
+    "TID251",
+    "T20",
+]
 
-# Thresholds sit above Ruff's defaults (10 and 50), chosen from the measured distribution: they cut
-# the enforcement surface by about two thirds and still catch the oversized functions (complexity
-# above 100). Lower them if oversized code starts slipping through.
-[tool.ruff.lint.mccabe]
-max-complexity = 20
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"xml.etree".msg = "Parse external XML with defusedxml."
+"xml.dom".msg = "Parse external XML with defusedxml."
+"xml.sax".msg = "Parse external XML with defusedxml."
 
-[tool.ruff.lint.pylint]
-max-statements = 100
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = ["S110", "T201"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q -m 'not live and not tail'"
+markers = [
+    "live: opt-in live upstream network smoke tests (run with -m live)",
+    "tail: edge-case matrix cases; run at the phase PR or on the owner's call (-m 'not live')",
+]
+
+[tool.importlinter]
+root_packages = ["traceome"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain is a pure leaf package"
+type = "forbidden"
+source_modules = ["traceome.domain"]
+forbidden_modules = [
+    "traceome.engine",
+    "traceome.agents",
+    "traceome.adapters",
+    "traceome.workflows",
+    "traceome.interfaces",
+    "traceome.settings",
+]
+
+[[tool.importlinter.contracts]]
+name = "Engine depends only on domain"
+type = "forbidden"
+source_modules = ["traceome.engine"]
+forbidden_modules = [
+    "traceome.agents",
+    "traceome.adapters",
+    "traceome.workflows",
+    "traceome.interfaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "Generic agent runtime stays domain-agnostic"
+type = "forbidden"
+source_modules = ["traceome.agents"]
+forbidden_modules = [
+    "traceome.adapters",
+    "traceome.workflows",
+    "traceome.interfaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "Adapters depend only on domain ports and settings"
+type = "forbidden"
+source_modules = ["traceome.adapters"]
+forbidden_modules = [
+    "traceome.engine",
+    "traceome.agents",
+    "traceome.workflows",
+    "traceome.interfaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "Workflow stages are independent deep modules"
+type = "independence"
+modules = [
+    "traceome.workflows.planning",
+    "traceome.workflows.execution",
+    "traceome.workflows.investigation",
+    "traceome.workflows.reporting",
+]
+
+[[tool.importlinter.contracts]]
+name = "Stage 2 execution has zero LLM or agent runtime imports"
+type = "forbidden"
+source_modules = ["traceome.workflows.execution"]
+forbidden_modules = [
+    "pydantic_ai",
+    "traceome.agents",
+]
+
+[[tool.importlinter.contracts]]
+name = "Stage 4 reporting has zero adapter or external bio/cloud client imports"
+type = "forbidden"
+source_modules = ["traceome.workflows.reporting"]
+forbidden_modules = [
+    "traceome.adapters",
+    "httpx",
+    "boto3",
+    "pysam",
+]
+
+[[tool.importlinter.contracts]]
+name = "NiceGUI web UI speaks strictly HTTP/SSE (never imports service, runtime, demo, engine, agents, adapters, or workflow stages)"
+type = "forbidden"
+source_modules = ["traceome.interfaces.web"]
+forbidden_modules = [
+    "traceome.interfaces.api.app",
+    "traceome.interfaces.api.runner",
+    "traceome.interfaces.service",
+    "traceome.interfaces.runtime",
+    "traceome.interfaces.demo",
+    "traceome.engine",
+    "traceome.agents",
+    "traceome.adapters",
+    "traceome.workflows.coordinator",
+    "traceome.workflows.exploration",
+    "traceome.workflows.planning",
+    "traceome.workflows.execution",
+    "traceome.workflows.investigation",
+    "traceome.workflows.reporting",
+]
+
+[[tool.importlinter.contracts]]
+name = "Offline fakes stay independent of cloud adapters and SDKs"
+type = "forbidden"
+source_modules = ["traceome.adapters.fakes"]
+forbidden_modules = ["traceome.adapters.nebius", "boto3", "botocore"]
+
+[[tool.importlinter.contracts]]
+name = "boto3 is confined to adapters.nebius.storage"
+type = "forbidden"
+source_modules = ["traceome"]
+forbidden_modules = ["boto3"]
+ignore_imports = ["traceome.adapters.nebius.storage -> boto3"]
+
+[[tool.importlinter.contracts]]
+name = "DBOS is confined to durable ownership and the API executor"
+type = "forbidden"
+source_modules = ["traceome"]
+forbidden_modules = ["dbos"]
+ignore_imports = [
+    "traceome.interfaces.api.dbos_runner -> dbos",
+    "traceome.interfaces.durable -> dbos",
+]
+
+[[tool.importlinter.contracts]]
+name = "sqlite3 is confined to engine.sqlite_store and workflows.read_models.projections"
+type = "forbidden"
+source_modules = ["traceome"]
+forbidden_modules = ["sqlite3"]
+ignore_imports = [
+    "traceome.engine.sqlite_store -> sqlite3",
+    "traceome.workflows.read_models.projections -> sqlite3",
+]
+
+[[tool.importlinter.contracts]]
+name = "nicegui is confined to interfaces.web"
+type = "forbidden"
+source_modules = ["traceome"]
+forbidden_modules = ["nicegui"]
+ignore_imports = [
+    "traceome.interfaces.web.app -> nicegui",
+    "traceome.interfaces.web.controls.* -> nicegui",
+]
+
+[[tool.importlinter.contracts]]
+name = "fastapi is confined to interfaces.api"
+type = "forbidden"
+source_modules = ["traceome"]
+forbidden_modules = ["fastapi"]
+ignore_imports = ["traceome.interfaces.api.* -> fastapi"]
+
+[[tool.importlinter.contracts]]
+name = "logfire and opentelemetry are confined to observability"
+type = "forbidden"
+source_modules = ["traceome"]
+forbidden_modules = ["logfire", "opentelemetry"]
+ignore_imports = [
+    "traceome.observability -> logfire",
+    "traceome.observability -> opentelemetry",
+]
+
+[[tool.importlinter.contracts]]
+name = "pysam is confined to adapters.biotools"
+type = "forbidden"
+source_modules = ["traceome"]
+forbidden_modules = ["pysam"]
+ignore_imports = [
+    "traceome.adapters.biotools.entry -> pysam",
+    "traceome.adapters.biotools.vcf_index -> pysam",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain and workflow modules form acyclic dependency graphs"
+type = "acyclic_siblings"
+ancestors = ["traceome.domain", "traceome.workflows"]
+
+[[tool.importlinter.contracts]]
+name = "Workflows use ports and have no delivery dependencies"
+type = "forbidden"
+source_modules = ["traceome.workflows"]
+forbidden_modules = ["traceome.adapters", "traceome.interfaces"]
+
+[[tool.importlinter.contracts]]
+name = "Post-run exploration has no engine, coordinator or stage access"
+type = "forbidden"
+source_modules = ["traceome.workflows.exploration"]
+forbidden_modules = [
+    "traceome.engine",
+    "traceome.workflows.coordinator",
+    "traceome.workflows.planning",
+    "traceome.workflows.execution",
+    "traceome.workflows.investigation",
+    "traceome.workflows.reporting",
+]
+
+[[tool.importlinter.contracts]]
+name = "Evidence internals stay behind traceome.workflows.evidence"
+type = "protected"
+protected_modules = [
+    "traceome.workflows.evidence.facts",
+    "traceome.workflows.evidence.references",
+    "traceome.workflows.evidence.comparisons",
+    "traceome.workflows.evidence.record",
+]
+allowed_importers = ["traceome.workflows.evidence"]
+
+[[tool.importlinter.contracts]]
+name = "Read models serve the delivery layer"
+type = "protected"
+protected_modules = ["traceome.workflows.read_models"]
+allowed_importers = ["traceome.interfaces"]
+
+[[tool.importlinter.contracts]]
+name = "Only delivery and read models use stage entry points"
+type = "protected"
+protected_modules = [
+    "traceome.workflows.planning",
+    "traceome.workflows.execution",
+    "traceome.workflows.investigation",
+    "traceome.workflows.reporting",
+]
+allowed_importers = ["traceome.workflows.read_models", "traceome.interfaces"]
+
+[[tool.importlinter.contracts]]
+name = "Stage implementations stay behind their public entry points"
+type = "protected"
+protected_modules = [
+    "traceome.workflows.planning.*",
+    "traceome.workflows.execution.*",
+    "traceome.workflows.investigation.*",
+    "traceome.workflows.reporting.*",
+]
+allowed_importers = [
+    "traceome.workflows.planning",
+    "traceome.workflows.execution",
+    "traceome.workflows.investigation",
+    "traceome.workflows.reporting",
+]
+
+[[tool.importlinter.contracts]]
+name = "CLI, API and service use configured runtime dependencies"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["traceome.interfaces.cli", "traceome.interfaces.api", "traceome.interfaces.service"]
+forbidden_modules = ["traceome.agents", "traceome.adapters"]
+
+[[tool.importlinter.contracts]]
+name = "Only the maintenance command can use destructive cloud adapters"
+type = "protected"
+protected_modules = ["traceome.adapters.nebius.reaper"]
+allowed_importers = ["traceome.interfaces.reaper"]
+
+[[tool.importlinter.contracts]]
+name = "HTTP clients stay in the adapters and the web control-plane client"
+type = "protected"
+protected_modules = ["httpx"]
+allowed_importers = ["traceome.adapters", "traceome.interfaces.web.client"]
+
+[[tool.importlinter.contracts]]
+name = "Only the configured model adapter can use provider clients"
+type = "protected"
+protected_modules = ["httpx2", "openai"]
+allowed_importers = ["traceome.adapters.llm"]
+
+[[tool.importlinter.contracts]]
+name = "Pydantic AI stays with the agent builders, model adapter and runtime"
+type = "protected"
+protected_modules = ["pydantic_ai"]
+allowed_importers = [
+    "traceome.agents",
+    "traceome.adapters.llm",
+    "traceome.workflows.planning.agents",
+    "traceome.workflows.investigation.agents",
+    "traceome.workflows.reporting.agents",
+    "traceome.workflows.exploration.agents",
+    "traceome.interfaces.runtime",
+    "traceome.interfaces.demo",
+]

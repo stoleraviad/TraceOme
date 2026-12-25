@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 220" width="1120" height="220" role="img" aria-label="TraceOme four-stage Journey flow with three human approval gates">
+  <rect x="4" y="4" width="1112" height="212" rx="16" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5" />
+
+  <!-- Track segments -->
+  <line x1="115" y1="112" x2="295" y2="112" stroke="#76b900" stroke-width="12" stroke-linecap="round" />
+  <line x1="295" y1="112" x2="465" y2="112" stroke="#14b8a6" stroke-width="12" stroke-linecap="round" />
+  <line x1="465" y1="112" x2="645" y2="112" stroke="#94a3b8" stroke-width="12" stroke-linecap="round" />
+  <line x1="645" y1="112" x2="825" y2="112" stroke="#76b900" stroke-width="12" stroke-linecap="round" />
+  <line x1="825" y1="112" x2="1005" y2="112" stroke="#76b900" stroke-width="12" stroke-linecap="round" />
+
+  <!-- Gate 1 stop -->
+  <text x="278" y="44" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#c2410c">approve compute</text>
+  <rect x="259" y="94" width="38" height="36" rx="9" fill="#ea580c" />
+  <text x="278" y="118" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="700" fill="#ffffff">1</text>
+
+  <!-- Gate 2 stop -->
+  <text x="728" y="44" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#c2410c">approve conflicts</text>
+  <rect x="709" y="94" width="38" height="36" rx="9" fill="#ea580c" />
+  <text x="728" y="118" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="700" fill="#ffffff">2</text>
+
+  <!-- Gate 3 stop -->
+  <text x="892" y="44" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#c2410c">approve basis</text>
+  <rect x="873" y="94" width="38" height="36" rx="9" fill="#ea580c" />
+  <text x="892" y="118" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="700" fill="#ffffff">3</text>
+
+  <!-- Station 1: Ask & Plan -->
+  <text x="125" y="76" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="700" fill="#0f172a">Plan</text>
+  <circle cx="125" cy="112" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="4" />
+  <text x="125" y="154" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#4d7c0f">Agent + NCBI/Galaxy</text>
+
+  <!-- Station 2: GPU Run -->
+  <text x="385" y="76" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="700" fill="#0f172a">GPU run</text>
+  <circle cx="385" cy="112" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="4" />
+  <text x="385" y="154" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#0f766e">Parabricks · H100 (no LLM)</text>
+
+  <!-- Station 3: Verify -->
+  <text x="530" y="76" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="700" fill="#0f172a">Verify</text>
+  <circle cx="530" cy="112" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="4" />
+  <text x="530" y="154" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="500" fill="#475569">CRC32C + gVCF</text>
+
+  <!-- Station 4: Investigate -->
+  <text x="640" y="76" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="700" fill="#0f172a">Investigate</text>
+  <circle cx="640" cy="112" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="4" />
+  <text x="640" y="154" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#4d7c0f">pysam + Agent</text>
+
+  <!-- Station 5: Findings -->
+  <text x="810" y="76" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="700" fill="#0f172a">Findings</text>
+  <circle cx="810" cy="112" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="4" />
+  <text x="810" y="154" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="500" fill="#475569">sample's own gVCF</text>
+
+  <!-- Station 6: Report -->
+  <text x="995" y="76" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="700" fill="#0f172a">Report</text>
+  <circle cx="995" cy="112" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="4" />
+  <text x="995" y="154" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#4d7c0f">Grounded + Explore</text>
+
+  <!-- Caption -->
+  <text x="560" y="196" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" fill="#64748b">every station, digest-bound approval, and artifact is recorded in the append-only Journey</text>
+</svg>

@@ -1,0 +1,76 @@
+# Single-user Docker-on-VM deployment for TraceOme (#44).
+#
+# Zero-key demo:
+#   docker compose up --build
+#   Open http://127.0.0.1:8080 (or via SSH tunnel from a VM: ssh -L 8080:127.0.0.1:8080 user@vm)
+#
+# Live Nebius mode:
+#   1. Copy .env.example to .env (chmod 600) and set TRACEOME_API_TOKEN + Nebius/S3 settings.
+#   2. Authenticate Nebius CLI once: `docker compose exec api nebius init --no-browser`
+#      (or mount a read-only Service Account profile at /home/traceome/.nebius).
+#   3. Restart: `docker compose up -d`
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - traceome
+      - serve
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --allow-unauthenticated
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TRACEOME_DATA_DIR: /data
+    # Intentionally NOT published to the host network: only `web` reaches `http://api:8000`
+    # over the internal compose bridge. Set TRACEOME_API_TOKEN in .env to require Bearer auth.
+    volumes:
+      - traceome-data:/data
+      - nebius-config:/home/traceome/.nebius
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - traceome
+      - web
+      - --api-url
+      - http://api:8000
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --trusted-ingress
+      - private-bridge
+    env_file:
+      - path: .env
+        required: false
+    # Bound to loopback on the host/VM by default (local browser or SSH tunnel).
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  traceome-data:
+  nebius-config:

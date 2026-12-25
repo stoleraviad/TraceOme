@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Runs · TraceOme</title>
+  <link rel="stylesheet" href="/workspace-assets/findings.css">
+  <link rel="stylesheet" href="/workspace-assets/workspace.css">
+</head>
+<body class="runs-page">
+{% from 'icons.html' import icon %}
+<header>
+  <div class="mast wrap">
+    <a class="brand" href="/"><span>{{ icon('logo',25) }}</span>TraceOme</a>
+    <div class="spacer"></div>
+    <a class="btn" href="/controls">Run controls</a>
+    <a class="action" href="/controls?workspace=true">{{ icon('plus',16) }} New run</a>
+  </div>
+</header>
+<main class="wrap">
+  {% if error %}
+  <section class="empty">
+    <h1>Couldn’t open this view</h1>
+    <p id="error-text">{{ error }}</p>
+    {% if run %}<a class="action" href="/workspace/{{ run }}">Open current run {{ icon('arrow') }}</a>
+    {% else %}<a class="action" href="/">Back to runs {{ icon('arrow') }}</a>{% endif %}
+  </section>
+  {% else %}
+  <div class="intro">
+    <h1>Research runs</h1>
+    <p>Only runs this version can read are listed. Select a question to explore its Journey.</p>
+  </div>
+  {% if runs %}
+  <section class="run-list" aria-label="Available runs">
+    {% for r in runs %}
+      <a class="run-card" href="/workspace/{{ r.run_id }}">
+        <div>
+          <div class="context">
+            <span class="mode">{{ r.mode | title }}</span>
+            <strong>{{ r.sample_id }}</strong>
+            <span>{{ r.updated_at[:10] }} · {{ r.updated_at[11:16] }} UTC</span>
+            {% if r.parent_run_id %}<span>Follow-up</span>{% endif %}
+          </div>
+          <h2>{{ r.research_question }}</h2>
+        </div>
+        <span class="state {{ 'draft' if r.state in ['paused','stopped'] }}">{{ 'Working' if r.active else 'Review needed' if r.state == 'paused' else r.state | title }}</span>
+        {{ icon('arrow',20) }}
+      </a>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="empty">
+    <h2>No runs available</h2>
+    <p>If you expected a run, check the data directory and the version that created it. You can also open the launcher to start a demo or a new run.</p>
+    <a class="action" href="/controls?workspace=true">Open launcher {{ icon('arrow') }}</a>
+  </section>
+  {% endif %}
+  {% endif %}
+</main>
+</body>
+</html>
